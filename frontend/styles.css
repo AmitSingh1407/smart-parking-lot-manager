@@ -1,3 +1,155 @@
+/* User avatar and counts */
+.user-avatar-section {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    margin: 18px 0 0 0;
+}
+.avatar-circle {
+    width: 48px;
+    height: 48px;
+    background: linear-gradient(135deg, #00d4aa 0%, #6b5fbf 100%);
+    color: white;
+    font-size: 2em;
+    font-weight: bold;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 8px;
+    box-shadow: 0 2px 8px rgba(0, 212, 170, 0.18);
+}
+.user-counts {
+    font-size: 1.1em;
+    color: #a0aab9;
+    margin-bottom: 8px;
+}
+.history-list {
+    margin-top: 10px;
+    background: rgba(0, 212, 170, 0.08);
+    border-radius: 8px;
+    padding: 10px;
+    color: white;
+}
+/* Auth form improvements */
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    margin-top: 18px;
+    margin-bottom: 10px;
+}
+
+.auth-form .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.auth-form label {
+    color: #a0aab9;
+    font-weight: 600;
+    font-size: 1.08em;
+}
+
+.auth-form input {
+    padding: 13px 15px;
+    border: 2px solid #00d4aa;
+    border-radius: 8px;
+    font-size: 1.08em;
+    background: rgba(0, 212, 170, 0.13);
+    color: white;
+    width: 100%;
+    margin-bottom: 0;
+}
+
+.auth-form input:focus {
+    outline: none;
+    border-color: #6b5fbf;
+    box-shadow: 0 0 0 3px rgba(107, 95, 191, 0.18);
+}
+
+.auth-form .btn {
+    width: 100%;
+    margin-top: 10px;
+    font-size: 1.1em;
+    padding: 14px 0;
+}
+
+.auth-link {
+    text-align: center;
+    margin-top: 18px;
+    font-size: 1.05em;
+}
+
+.auth-link a {
+    color: #00d4aa;
+    text-decoration: underline;
+    font-weight: 600;
+    transition: color 0.2s;
+}
+.auth-link a:hover {
+    color: #6b5fbf;
+}
+/* Auth background and container */
+.auth-bg {
+    background: linear-gradient(135deg, #23243a 0%, #00d4aa 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.auth-container {
+    max-width: 400px;
+    margin: 40px auto;
+    background: rgba(26, 35, 50, 0.95);
+    border-radius: 16px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    padding: 40px 30px 30px 30px;
+}
+
+/* Navbar left alignment and nav-btns */
+/* Navbar improvements */
+.navbar-bar {
+    display: flex;
+    gap: 16px;
+    justify-content: flex-end;
+    align-items: center;
+    margin: 18px 0 0 0;
+    width: 100%;
+}
+
+.nav-btn {
+    min-width: 110px;
+    max-width: 150px;
+    text-align: center;
+    font-size: 1em;
+    font-weight: 600;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0, 212, 170, 0.08);
+    margin: 0;
+    padding: 12px 0;
+    transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+    display: inline-block;
+    border: none;
+}
+
+.navbar-bar .btn-primary {
+    background: linear-gradient(135deg, #00d4aa 0%, #6b5fbf 100%);
+    color: white;
+}
+
+.navbar-bar .btn-secondary {
+    background: #2c3142;
+    color: #fff;
+}
+
+.navbar-bar .btn-primary:hover, .navbar-bar .btn-secondary:hover {
+    box-shadow: 0 4px 16px rgba(0, 212, 170, 0.18);
+    background: #00d4aa;
+    color: #fff;
+}
 * {
     margin: 0;
     padding: 0;
@@ -53,7 +205,7 @@ section h2 {
 /* Status Section */
 .status-section {
     background: #1a2332;
-    padding: 30px;
+    padding: 5px;
     border-bottom: 1px solid rgba(0, 212, 170, 0.2);
 }
 

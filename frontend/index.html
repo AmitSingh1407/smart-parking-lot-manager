@@ -11,6 +11,16 @@
         <header>
             <h1>🅿️ Smart Parking Lot Manager</h1>
             <p class="subtitle">Manage parking spaces efficiently</p>
+            <nav class="navbar-bar" id="navbar-bar">
+                <a href="signup.html" class="btn btn-primary nav-btn">Sign Up</a>
+                <a href="login.html" class="btn btn-secondary nav-btn">Login</a>
+            </nav>
+            <div id="user-avatar-section" style="display:none;">
+                <div class="user-avatar" id="user-avatar"></div>
+                <div class="user-counts" id="user-counts"></div>
+                <button class="btn btn-secondary" id="show-history-btn">Show History</button>
+                <div id="user-history" class="history-list" style="display:none;"></div>
+            </div>
         </header>
 
         <!-- Status Section -->
@@ -34,12 +44,29 @@
                     <div class="status-label">Occupancy Rate</div>
                 </div>
             </div>
-            <div class="progress-bar">
-                <div class="progress-fill" id="progress-fill"></div>
-            </div>
+            <div class="datetime-user" id="datetime-user" style="display:none;"></div>
         </section>
 
-        <!-- Parking Slots Section -->
+        <!-- Pre-booking Section (hidden unless logged in) -->
+        <section class="prebook-section" id="prebook-section" style="display:none;">
+            <h2>Pre-Book Your Parking Slot</h2>
+            <form id="prebook-form" class="auth-form" onsubmit="return false;">
+                <div class="form-group">
+                    <label for="prebook-vehicle">Vehicle Number:</label>
+                    <input type="text" id="prebook-vehicle" required>
+                </div>
+                <div class="form-group">
+                    <label for="prebook-date">Date:</label>
+                    <input type="date" id="prebook-date" required>
+                </div>
+                <div class="form-group">
+                    <label for="prebook-time">Time:</label>
+                    <input type="time" id="prebook-time" required>
+                </div>
+                <button class="btn btn-primary" id="prebook-btn">Pre-Book Slot</button>
+                <div id="prebook-message"></div>
+            </form>
+        </section>
         <section class="slots-section">
             <h1 class="slots-title">Interactive Parking Lot</h1>
             
@@ -107,21 +134,21 @@
         </section>
 
         <!-- Parked Vehicles Section -->
-        <section class="vehicles-section">
+        <!-- <section class="vehicles-section">
             <h2>Currently Parked Vehicles</h2>
             <div id="vehicles-list" class="vehicles-list">
                 <p class="empty-state">No vehicles parked</p>
             </div>
-        </section>
+        </section> -->
 
         <!-- History Section -->
-        <section class="history-section">
+        <!-- <section class="history-section">
             <h2>Activity History</h2>
             <button class="btn btn-secondary" onclick="toggleHistory()">Show/Hide History</button>
             <div id="history-list" class="history-list hidden">
                 <!-- History items will be populated here -->
             </div>
-        </section>
+        </section> -->
 
         <footer>
             <p>Smart Parking Lot Manager v1.0</p>

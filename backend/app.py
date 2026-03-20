@@ -1,15 +1,16 @@
-from flask import Flask, request, jsonify, send_from_directory
+from flask import Flask, request, jsonify, send_from_directory, session
 from flask_cors import CORS
 from datetime import datetime
 import os
+import random
 from db import connect_to_mongodb, close_connection, get_database
 
 # Get the path to the frontend directory
 frontend_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'frontend')
 
-# Create Flask app with static file serving
 app = Flask(__name__, static_folder=frontend_dir, static_url_path='/')
 CORS(app)
+app.secret_key = 'smart-parking-secret-key'
 
 # Initialize MongoDB connection
 try:
@@ -23,15 +24,19 @@ print("\n" + "="*60)
 print("Smart Parking Lot Manager - Backend Server")
 print("="*60)
 
+from werkzeug.security import generate_password_hash, check_password_hash
+users_db = {}  # Deprecated: now using MongoDB
+
 class ParkingLot:
     """In-memory parking lot manager"""
     def __init__(self, capacity=10):
         self.capacity = capacity
         self.parked_vehicles = {}  # {vehicle_number: entry_time}
+        self.spaces = [f"Space-{i+1}" for i in range(capacity)]  # Space names
         self.history = []  # Track all entries/exits
         print(f"[+] Parking lot initialized with capacity: {capacity}")
     
-    def enter_vehicle(self, vehicle_number):
+    def enter_vehicle(self, vehicle_number, username=None, vehicle_type=None):
         """Attempt to park a vehicle"""
         vehicle_number = vehicle_number.upper().strip()
         
@@ -43,18 +48,33 @@ class ParkingLot:
         if len(self.parked_vehicles) >= self.capacity:
             return False, "Parking lot is full. No spaces available."
         
-        # Park the vehicle
+        # Randomly allocate a space
+        available_spaces = [s for s in self.spaces if s not in self.parked_vehicles.values()]
+        if not available_spaces:
+            return False, "No available spaces."
+        allocated_space = random.choice(available_spaces)
         entry_time = datetime.now().isoformat()
-        self.parked_vehicles[vehicle_number] = entry_time
+        self.parked_vehicles[vehicle_number] = allocated_space
         self.history.append({
             'vehicle': vehicle_number,
             'action': 'entered',
-            'time': entry_time
+            'time': entry_time,
+            'space': allocated_space,
+            'type': vehicle_type,
+            'user': username
         })
-        
-        return True, f"Vehicle {vehicle_number} parked successfully."
+        # Track user activity
+        if username and username in users_db:
+            users_db[username].setdefault('history', []).append({
+                'vehicle': vehicle_number,
+                'action': 'entered',
+                'time': entry_time,
+                'space': allocated_space,
+                'type': vehicle_type
+            })
+        return True, f"Vehicle {vehicle_number} parked in {allocated_space}."
     
-    def exit_vehicle(self, vehicle_number):
+    def exit_vehicle(self, vehicle_number, username=None):
         """Attempt to remove a vehicle from the lot"""
         vehicle_number = vehicle_number.upper().strip()
         
@@ -63,25 +83,32 @@ class ParkingLot:
             return False, f"Vehicle {vehicle_number} is not in the parking lot."
         
         # Remove the vehicle
+        space = self.parked_vehicles[vehicle_number]
         del self.parked_vehicles[vehicle_number]
-        
-        # Record in history
         exit_time = datetime.now().isoformat()
         self.history.append({
             'vehicle': vehicle_number,
             'action': 'exited',
-            'time': exit_time
+            'time': exit_time,
+            'space': space,
+            'user': username
         })
-        
-        return True, f"Vehicle {vehicle_number} has exited. Spot is now available."
+        if username and username in users_db:
+            users_db[username].setdefault('history', []).append({
+                'vehicle': vehicle_number,
+                'action': 'exited',
+                'time': exit_time,
+                'space': space
+            })
+        return True, f"Vehicle {vehicle_number} has exited from {space}. Spot is now available."
     
     def get_available_spaces(self):
         """Get number of available parking spaces"""
         return self.capacity - len(self.parked_vehicles)
     
     def get_parked_vehicles(self):
-        """Get list of all currently parked vehicles"""
-        return list(self.parked_vehicles.keys())
+        """Get list of all currently parked vehicles and their spaces"""
+        return [{'vehicle': v, 'space': s} for v, s in self.parked_vehicles.items()]
     
     def get_status(self):
         """Get current status of the parking lot"""
@@ -91,6 +118,7 @@ class ParkingLot:
             'occupied_spaces': occupied,
             'available_spaces': self.get_available_spaces(),
             'parked_vehicles': self.get_parked_vehicles(),
+            'spaces': self.spaces,
             'occupancy_rate': round((occupied / self.capacity) * 100, 2)
         }
     
@@ -119,11 +147,11 @@ def enter_vehicle():
     """Park a vehicle"""
     try:
         data = request.get_json()
-        
         if not data or 'vehicle_number' not in data:
             return jsonify({'success': False, 'message': 'Vehicle number is required.'}), 400
-        
-        success, message = parking_lot.enter_vehicle(data['vehicle_number'])
+        username = data.get('username')
+        vehicle_type = data.get('vehicle_type')
+        success, message = parking_lot.enter_vehicle(data['vehicle_number'], username=username, vehicle_type=vehicle_type)
         return jsonify({
             'success': success,
             'message': message,
@@ -137,11 +165,10 @@ def exit_vehicle():
     """Remove a vehicle from the lot"""
     try:
         data = request.get_json()
-        
         if not data or 'vehicle_number' not in data:
             return jsonify({'success': False, 'message': 'Vehicle number is required.'}), 400
-        
-        success, message = parking_lot.exit_vehicle(data['vehicle_number'])
+        username = data.get('username')
+        success, message = parking_lot.exit_vehicle(data['vehicle_number'], username=username)
         return jsonify({
             'success': success,
             'message': message,
@@ -152,7 +179,7 @@ def exit_vehicle():
 
 @app.route('/api/vehicles', methods=['GET'])
 def get_vehicles():
-    """Get list of parked vehicles"""
+    """Get list of parked vehicles and their spaces"""
     vehicles = parking_lot.get_parked_vehicles()
     return jsonify({
         'parked_vehicles': vehicles,
@@ -162,9 +189,44 @@ def get_vehicles():
 @app.route('/api/history', methods=['GET'])
 def get_history():
     """Get history of all entries and exits"""
-    return jsonify({
-        'history': parking_lot.get_history()
-    })
+    username = request.args.get('username')
+    if username and username in users_db:
+        return jsonify({'history': users_db[username].get('history', [])})
+    return jsonify({'history': parking_lot.get_history()})
+
+from pymongo.errors import DuplicateKeyError
+
+# MongoDB user authentication
+@app.route('/api/signup', methods=['POST'])
+def signup():
+    data = request.get_json()
+    username = data.get('username')
+    password = data.get('password')
+    if not username or not password:
+        return jsonify({'success': False, 'message': 'Username and password required.'}), 400
+    db = get_database()
+    users = db['users']
+    try:
+        users.insert_one({
+            'username': username,
+            'password': generate_password_hash(password),
+            'history': []
+        })
+        return jsonify({'success': True, 'message': 'Signup successful.'})
+    except DuplicateKeyError:
+        return jsonify({'success': False, 'message': 'Username already exists.'}), 400
+
+@app.route('/api/login', methods=['POST'])
+def login():
+    data = request.get_json()
+    username = data.get('username')
+    password = data.get('password')
+    db = get_database()
+    users = db['users']
+    user = users.find_one({'username': username})
+    if not user or not check_password_hash(user['password'], password):
+        return jsonify({'success': False, 'message': 'Invalid username or password.'}), 401
+    return jsonify({'success': True, 'message': 'Login successful.', 'user': {'username': username}})
 
 @app.route('/api/reset', methods=['POST'])
 def reset_parking_lot():

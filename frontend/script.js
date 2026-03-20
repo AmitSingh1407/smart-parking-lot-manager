@@ -24,24 +24,70 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // Update status every 2 seconds
         setInterval(updateStatus, 2000);
-        
+
+        // Show date/time and pre-book if logged in
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (user) {
+            document.getElementById('datetime-user').style.display = '';
+            document.getElementById('prebook-section').style.display = '';
+            document.getElementsByClassName('nav-btn').style.display = 'none';
+            updateDateTimeUser(user);
+            showUserAvatar(user);
+            console.log('✓ User is logged in:', user);
+        }
+function showUserAvatar(user) {
+    // Show avatar section
+    document.getElementById('user-avatar-section').style.display = '';
+    // Show first character of email/username
+    const firstChar = user.username ? user.username.charAt(0).toUpperCase() : '?';
+    document.getElementById('user-avatar').innerHTML = `<div class="avatar-circle">${firstChar}</div>`;
+    // Fetch and show car/bike count
+    fetch(`${API_BASE_URL}/history?username=${user.username}`)
+        .then(res => res.json())
+        .then(data => {
+            let carCount = 0, bikeCount = 0;
+            if (data.history) {
+                data.history.forEach(item => {
+                    if (item.type === 'car') carCount++;
+                    else if (item.type === 'bike') bikeCount++;
+                });
+            }
+            document.getElementById('user-counts').innerHTML = `<b>Cars:</b> ${carCount} &nbsp; <b>Bikes:</b> ${bikeCount}`;
+        });
+    // Show history toggle
+    document.getElementById('show-history-btn').onclick = function() {
+        const histDiv = document.getElementById('user-history');
+        if (histDiv.style.display === 'none') {
+            fetch(`${API_BASE_URL}/history?username=${user.username}`)
+                .then(res => res.json())
+                .then(data => {
+                    let html = '<table style="width:100%;color:white"><tr><th>Vehicle</th><th>Action</th><th>Space</th><th>Type</th><th>Time</th></tr>';
+                    (data.history||[]).forEach(item => {
+                        html += `<tr><td>${item.vehicle||''}</td><td>${item.action}</td><td>${item.space||''}</td><td>${item.type||''}</td><td>${item.time}</td></tr>`;
+                    });
+                    html += '</table>';
+                    histDiv.innerHTML = html;
+                    histDiv.style.display = '';
+                });
+        } else {
+            histDiv.style.display = 'none';
+        }
+    };
+}
+
         // Add keyboard event listeners for Enter key
         const enterVehicleInput = document.getElementById('enter-vehicle');
         const exitVehicleInput = document.getElementById('exit-vehicle');
         
         if (enterVehicleInput) {
             enterVehicleInput.addEventListener('keypress', function(event) {
-                if (event.key === 'Enter') {
-                    enterVehicle();
-                }
+                if (event.key === 'Enter') enterVehicle();
             });
         }
 
         if (exitVehicleInput) {
             exitVehicleInput.addEventListener('keypress', function(event) {
-                if (event.key === 'Enter') {
-                    exitVehicle();
-                }
+                if (event.key === 'Enter') exitVehicle();
             });
         }
         
@@ -49,15 +95,44 @@ document.addEventListener('DOMContentLoaded', function() {
         const quickVehicleInput = document.getElementById('quick-vehicle-input');
         if (quickVehicleInput) {
             quickVehicleInput.addEventListener('keypress', function(event) {
-                if (event.key === 'Enter') {
-                    setSelectedVehicle();
-                }
+                if (event.key === 'Enter') setSelectedVehicle();
             });
         }
-        
+
+        // Pre-booking form handler
+        const prebookBtn = document.getElementById('prebook-btn');
+        if (prebookBtn) {
+            prebookBtn.onclick = function() {
+                handlePrebook();
+                return false;
+            };
+        }
         console.log('✓ Parking lot manager initialized');
     }, 100);
 });
+
+function updateDateTimeUser(user) {
+    const dt = new Date();
+    const dateStr = dt.toLocaleDateString();
+    const timeStr = dt.toLocaleTimeString();
+    document.getElementById('datetime-user').innerHTML = `<b>User:</b> ${user.username} &nbsp; <b>Date:</b> ${dateStr} &nbsp; <b>Time:</b> ${timeStr}`;
+    setTimeout(() => updateDateTimeUser(user), 1000);
+}
+
+function handlePrebook() {
+    const vehicle = document.getElementById('prebook-vehicle').value.trim();
+    const date = document.getElementById('prebook-date').value;
+    const time = document.getElementById('prebook-time').value;
+    const msg = document.getElementById('prebook-message');
+    if (!vehicle || !date || !time) {
+        msg.textContent = 'Please fill all fields.';
+        msg.style.color = 'red';
+        return;
+    }
+    // Here you would send a request to the backend to pre-book
+    msg.textContent = `Pre-booked ${vehicle} for ${date} at ${time}! (Backend integration needed)`;
+    msg.style.color = 'green';
+}
 
 /**
  * Generate parking slots UI
@@ -78,6 +153,28 @@ function generateParkingSlots() {
         slot.id = `slot-${i}`;
         slot.onclick = () => {
             console.log(`User clicked on slot-${i}`);
+            // Randomly allocate space
+            const user = JSON.parse(localStorage.getItem('user'));
+            const vehicleType = document.querySelector('input[name="vehicle-type"]:checked')?.value || 'car';
+            if (!selectedVehicle) {
+                alert('Select a vehicle first!');
+                return;
+            }
+            fetch(`${API_BASE_URL}/enter`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    vehicle_number: selectedVehicle,
+                    username: user ? user.username : undefined,
+                    vehicle_type: vehicleType
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                alert(data.message);
+                updateStatus();
+            });
+        };
             handleSlotClick(i);
         };
         slot.innerHTML = `
@@ -87,9 +184,17 @@ function generateParkingSlots() {
         `;
         container.appendChild(slot);
     }
+    // Add vehicle type selector
+    if (!document.getElementById('vehicle-type-selector')) {
+        const selector = document.createElement('div');
+        selector.id = 'vehicle-type-selector';
+        selector.innerHTML = '<label><input type="radio" name="vehicle-type" value="car" checked> Car</label> <label><input type="radio" name="vehicle-type" value="bike"> Bike</label>';
+        container.parentNode.insertBefore(selector, container);
+    }
+    
     
     console.log(`✅ Generated ${parkingCapacity} parking slots successfully`);
-}
+
 
 /**
  * Set the selected vehicle to park
