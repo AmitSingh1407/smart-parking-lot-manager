@@ -27,13 +27,20 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // Show date/time and pre-book if logged in
         const user = JSON.parse(localStorage.getItem('user'));
+
+        if (user) {
+          // logout the user
+            document.querySelector('.nav-logout-btn').onclick = function() {
+                localStorage.removeItem('user');
+                window.location.href = 'index.html';
+            };   
+        }
+        
         if (user) {
             document.getElementById('datetime-user').style.display = '';
             document.getElementById('prebook-section').style.display = '';
-            document.getElementsByClassName('nav-btn').style.display = 'none';
             updateDateTimeUser(user);
             showUserAvatar(user);
-            console.log('✓ User is logged in:', user);
         }
 function showUserAvatar(user) {
     // Show avatar section
@@ -143,40 +150,15 @@ function generateParkingSlots() {
         console.error('❌ slots-container element not found!');
         return;
     }
-    
+
     console.log(`🔄 Generating ${parkingCapacity} parking slots...`);
     container.innerHTML = '';
-    
+
     for (let i = 1; i <= parkingCapacity; i++) {
         const slot = document.createElement('div');
         slot.className = 'parking-slot available';
         slot.id = `slot-${i}`;
-        slot.onclick = () => {
-            console.log(`User clicked on slot-${i}`);
-            // Randomly allocate space
-            const user = JSON.parse(localStorage.getItem('user'));
-            const vehicleType = document.querySelector('input[name="vehicle-type"]:checked')?.value || 'car';
-            if (!selectedVehicle) {
-                alert('Select a vehicle first!');
-                return;
-            }
-            fetch(`${API_BASE_URL}/enter`, {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({
-                    vehicle_number: selectedVehicle,
-                    username: user ? user.username : undefined,
-                    vehicle_type: vehicleType
-                })
-            })
-            .then(res => res.json())
-            .then(data => {
-                alert(data.message);
-                updateStatus();
-            });
-        };
-            handleSlotClick(i);
-        };
+        slot.onclick = () => handleSlotClick(i);
         slot.innerHTML = `
             <div class="slot-label">SLOT ${i}</div>
             <div class="slot-icon">⭕</div>
@@ -184,6 +166,7 @@ function generateParkingSlots() {
         `;
         container.appendChild(slot);
     }
+
     // Add vehicle type selector
     if (!document.getElementById('vehicle-type-selector')) {
         const selector = document.createElement('div');
@@ -195,7 +178,7 @@ function generateParkingSlots() {
     
     console.log(`✅ Generated ${parkingCapacity} parking slots successfully`);
 
-
+}
 /**
  * Set the selected vehicle to park
  */
@@ -259,10 +242,14 @@ function handleSlotClick(slotNumber) {
             alert('⚠️ Please enter a vehicle number and click "Select Vehicle" first');
             return;
         }
-        
+
+        const user = JSON.parse(localStorage.getItem('user'));
+        const vehicleType = document.querySelector('input[name="vehicle-type"]:checked')?.value || 'car';
+        const username = user ? user.username : undefined;
+
         console.log(`🚗 Attempting to book ${selectedVehicle} in slot ${slotNumber}`);
         // Book the vehicle in this slot
-        bookVehicleInSlot(selectedVehicle, slotNumber);
+        bookVehicleInSlot(selectedVehicle, slotNumber, username, vehicleType);
     } else {
         console.warn(`⚠️ Slot ${slotNumber} has unknown status`);
     }
@@ -271,16 +258,22 @@ function handleSlotClick(slotNumber) {
 /**
  * Book a vehicle in a specific slot
  */
-function bookVehicleInSlot(vehicleNumber, slotNumber) {
+function bookVehicleInSlot(vehicleNumber, slotNumber, username, vehicleType) {
     console.log(`📤 Sending booking request for ${vehicleNumber} to slot ${slotNumber}`);
     const message = document.getElementById('enter-message');
     
+    const payload = {
+        vehicle_number: vehicleNumber
+    };
+    if (username) payload.username = username;
+    if (vehicleType) payload.vehicle_type = vehicleType;
+
     fetch(`${API_BASE_URL}/enter`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ vehicle_number: vehicleNumber })
+        body: JSON.stringify(payload)
     })
     .then(response => {
         console.log(`📨 Server response status: ${response.status}`);
@@ -571,7 +564,7 @@ function toggleHistory() {
 /**
  * Show a message to the user
  */
-function showMessage(element, text, type) {
+function showMessage(element, text, type){
     element.textContent = text;
     element.className = `message ${type}`;
 

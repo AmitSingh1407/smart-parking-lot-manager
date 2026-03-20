@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Parking Lot Manager</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🅿️ Smart Parking Lot Manager</h1>
+            <p class="subtitle">Manage parking spaces efficiently</p>
+            <nav class="navbar-bar" id="navbar-bar">
+                <button class="btn btn-primary nav-logout-btn">Logout</button>
+                <!-- <button class="btn btn-secondary" id="user-avatar-btn"></button> -->
+                <div class="user-avatar" id="user-avatar"></div>
+            </nav>
+            <div id="user-avatar-section" style="display:none;">
+                <!-- <div class="user-avatar" id="user-avatar"></div> -->
+                <div class="user-counts" id="user-counts"></div>
+                <button class="btn btn-secondary" id="show-history-btn">Show History</button>
+                <div id="user-history" class="history-list" style="display:none;"></div>
+            </div>
+        </header>
+
+        <!-- Status Section -->
+        <section class="status-section">
+            <h2>Parking Lot Status</h2>
+            <div class="status-grid">
+                <div class="status-card">
+                    <div class="status-value" id="occupancy">0</div>
+                    <div class="status-label">Occupied Spaces</div>
+                </div>
+                <div class="status-card">
+                    <div class="status-value" id="available">10</div>
+                    <div class="status-label">Available Spaces</div>
+                </div>
+                <div class="status-card">
+                    <div class="status-value" id="capacity">10</div>
+                    <div class="status-label">Total Capacity</div>
+                </div>
+                <div class="status-card">
+                    <div class="status-value" id="occupancy-rate">0%</div>
+                    <div class="status-label">Occupancy Rate</div>
+                </div>
+            </div>
+            <div class="datetime-user" id="datetime-user" style="display:none;"></div>
+        </section>
+
+        <!-- Pre-booking Section (hidden unless logged in) -->
+        <section class="prebook-section" id="prebook-section" style="display:none;">
+            <h2>Pre-Book Your Parking Slot</h2>
+            <form id="prebook-form" class="auth-form" onsubmit="return false;">
+                <div class="form-group">
+                    <label for="prebook-vehicle">Vehicle Number:</label>
+                    <input type="text" id="prebook-vehicle" required>
+                </div>
+                <div class="form-group">
+                    <label for="prebook-date">Date:</label>
+                    <input type="date" id="prebook-date" required>
+                </div>
+                <div class="form-group">
+                    <label for="prebook-time">Time:</label>
+                    <input type="time" id="prebook-time" required>
+                </div>
+                <button class="btn btn-primary" id="prebook-btn">Pre-Book Slot</button>
+                <div id="prebook-message"></div>
+            </form>
+        </section>
+        <section class="slots-section">
+            <h1 class="slots-title">Interactive Parking Lot</h1>
+            
+            <!-- Legend -->
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-indicator available"></div>
+                    <span>Available</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-indicator occupied"></div>
+                    <span>Occupied</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-indicator ai-recommended"></div>
+                    <span>AI Recommended</span>
+                </div>
+            </div>
+            
+            <!-- Quick Book Section -->
+            <div class="quick-book-section">
+                <div class="quick-book-form">
+                    <label for="quick-vehicle-input">Vehicle Number:</label>
+                    <input type="text" id="quick-vehicle-input" placeholder="Enter license plate" maxlength="20" autocomplete="off">
+                    <button class="btn btn-primary" onclick="setSelectedVehicle()">✓ Select Vehicle</button>
+                    <div id="selected-vehicle-display" class="selected-vehicle-display empty">No vehicle selected</div>
+                </div>
+                <div style="text-align: center; color: #a0aab9; font-size: 0.9em; margin-top: 15px;">
+                    Then click on a parking slot to complete booking
+                </div>
+            </div>
+            
+            <!-- Parking Slots Grid -->
+            <div class="slots-container" id="slots-container">
+                <!-- Parking slots will be generated here -->
+            </div>
+        </section>
+
+        <!-- Actions Section -->
+        <section class="actions-section">
+            <h2>Vehicle Operations</h2>
+            <div class="action-grid">
+                <!-- Enter Vehicle -->
+                <div class="action-card">
+                    <h3>🚗 Vehicle Entrance</h3>
+                    <div class="form-group">
+                        <label for="enter-vehicle">Vehicle Number:</label>
+                        <input type="text" id="enter-vehicle" placeholder="e.g., MP09AB1234" maxlength="20">
+                    </div>
+                    <button class="btn btn-primary" onclick="enterVehicle()">Park Vehicle</button>
+                    <div id="enter-message" class="message"></div>
+                </div>
+
+                <!-- Exit Vehicle -->
+                <div class="action-card">
+                    <h3>🚪 Vehicle Exit</h3>
+                    <div class="form-group">
+                        <label for="exit-vehicle">Vehicle Number:</label>
+                        <input type="text" id="exit-vehicle" placeholder="e.g., MP09AB1234" maxlength="20">
+                    </div>
+                    <button class="btn btn-danger" onclick="exitVehicle()">Remove Vehicle</button>
+                    <div id="exit-message" class="message"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Parked Vehicles Section -->
+        <!-- <section class="vehicles-section">
+            <h2>Currently Parked Vehicles</h2>
+            <div id="vehicles-list" class="vehicles-list">
+                <p class="empty-state">No vehicles parked</p>
+            </div>
+        </section> -->
+
+        <!-- History Section -->
+        <!-- <section class="history-section">
+            <h2>Activity History</h2>
+            <button class="btn btn-secondary" onclick="toggleHistory()">Show/Hide History</button>
+            <div id="history-list" class="history-list hidden">
+                <!-- History items will be populated here -->
+            </div>
+        </section> -->
+
+        <footer>
+            <p>Smart Parking Lot Manager v1.0</p>
+        </footer>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
