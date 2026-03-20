@@ -201,32 +201,53 @@ from pymongo.errors import DuplicateKeyError
 def signup():
     data = request.get_json()
     username = data.get('username')
+    email = data.get('email')
     password = data.get('password')
     if not username or not password:
         return jsonify({'success': False, 'message': 'Username and password required.'}), 400
     db = get_database()
     users = db['users']
+    # first check that username is not already taken
+    if users.find_one({'username': username}):
+        return jsonify({'success': False, 'message': 'Username already exists.'}), 400
+    # first check that email is not already taken
+    if users.find_one({'email': email}):
+        return jsonify({'success': False, 'message': 'Email already exists.'}), 400
     try:
         users.insert_one({
             'username': username,
             'password': generate_password_hash(password),
+            'email': email,
             'history': []
         })
-        return jsonify({'success': True, 'message': 'Signup successful.'})
+        # Store user info in localStorage for frontend
+        user_info = {'username': username, 'email': email}
+        return jsonify({'success': True, 'message': 'Signup successful.', 'user': user_info})
     except DuplicateKeyError:
         return jsonify({'success': False, 'message': 'Username already exists.'}), 400
 
 @app.route('/api/login', methods=['POST'])
 def login():
     data = request.get_json()
-    username = data.get('username')
+
+    email = data.get('email')
     password = data.get('password')
+
+    if not email or not password:
+        return jsonify({'success': False, 'message': 'Email and password are required.'}), 400
+
     db = get_database()
+
     users = db['users']
-    user = users.find_one({'username': username})
+    user = users.find_one({'email': email})
+
+    # Check if user exists and password is correct
     if not user or not check_password_hash(user['password'], password):
-        return jsonify({'success': False, 'message': 'Invalid username or password.'}), 401
-    return jsonify({'success': True, 'message': 'Login successful.', 'user': {'username': username}})
+        return jsonify({'success': False, 'message': 'Invalid email or password.'}), 401
+
+    # Return username and email so frontend can store both
+    user_info = {'username': user.get('username'), 'email': user.get('email')}
+    return jsonify({'success': True, 'message': 'Login successful.', 'user': user_info})
 
 @app.route('/api/reset', methods=['POST'])
 def reset_parking_lot():
